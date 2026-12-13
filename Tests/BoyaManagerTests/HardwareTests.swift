@@ -184,4 +184,32 @@ struct HardwareTests {
         try await Task.sleep(for: .seconds(1))
         #expect(try registryID() == before, "the receiver re-enumerated during or after the session")
     }
+
+    /// Hog mode on the real receiver's input, through the same `SystemHogMode`
+    /// the app uses. Holding it takes the microphone away from every app for a
+    /// moment, so this refuses to run over a capture in progress rather than
+    /// cut it off.
+    @Test("The receiver's Core Audio input can be reserved and handed back")
+    @MainActor
+    func reservesTheReceiverInput() throws {
+        let hal = SystemHogMode()
+        let device = try #require(hal.receiverInput(), "Core Audio has no USB input with a model UID ending :2F05:003B — plug the receiver in")
+        try #require(!hal.isInUse(device), "an app is capturing from the BOYA input and this would cut it off — stop it and rerun")
+        try #require(
+            try hal.owner(of: device) == HogMode.nobody,
+            "another process already holds the BOYA input — a BoyaManager with the reservation on, perhaps"
+        )
+        let reservation = InputReservation(hal: hal)
+
+        reservation.update(wanted: true)
+        let ownerWhileHeld = try hal.owner(of: device)
+        reservation.update(wanted: true)
+        let ownerAfterAskingAgain = try hal.owner(of: device)
+        reservation.update(wanted: false)
+
+        #expect(ownerWhileHeld == getpid())
+        #expect(ownerAfterAskingAgain == getpid(), "asking twice toggled the input back to everyone")
+        #expect(reservation.status == .released)
+        #expect(try hal.owner(of: device) == HogMode.nobody, "the input was left held")
+    }
 }

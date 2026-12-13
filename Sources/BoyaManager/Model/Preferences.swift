@@ -17,6 +17,10 @@ final class Preferences {
     var notifyLowBattery: Bool { didSet { store(notifyLowBattery, .notifyLowBattery) } }
     var notifyTransmitterPresence: Bool { didSet { store(notifyTransmitterPresence, .notifyTransmitterPresence) } }
     var notifyReceiverDisconnected: Bool { didSet { store(notifyReceiverDisconnected, .notifyReceiverDisconnected) } }
+    /// Hold the receiver's input away from other apps while no transmitter is
+    /// on. Off by default: it takes a microphone away from every other app on
+    /// the Mac, which nobody should get without asking for it.
+    var reserveInputWhileOffline: Bool { didSet { store(reserveInputWhileOffline, .reserveInputWhileOffline) } }
 
     /// Mirrors the login-item registry, which is the real source of truth — the
     /// setting can be revoked in System Settings without the app being told.
@@ -39,6 +43,7 @@ final class Preferences {
         notifyLowBattery = defaults.object(forKey: Key.notifyLowBattery.rawValue) as? Bool ?? true
         notifyTransmitterPresence = defaults.object(forKey: Key.notifyTransmitterPresence.rawValue) as? Bool ?? true
         notifyReceiverDisconnected = defaults.object(forKey: Key.notifyReceiverDisconnected.rawValue) as? Bool ?? true
+        reserveInputWhileOffline = defaults.object(forKey: Key.reserveInputWhileOffline.rawValue) as? Bool ?? false
         loginItem = loginItems.state
     }
 
@@ -47,6 +52,7 @@ final class Preferences {
         case notifyLowBattery
         case notifyTransmitterPresence
         case notifyReceiverDisconnected
+        case reserveInputWhileOffline
     }
 
     private func store(_ value: Any, _ key: Key) {

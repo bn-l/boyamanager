@@ -28,6 +28,7 @@ final class MicState {
 
     private let preferences: Preferences
     private let notifications: any NotificationCentre
+    private let reservation: InputReservation
     private let sleeper: @Sendable (Duration) async throws -> Void
     private var session: ReceiverSession?
     private var eventTask: Task<Void, Never>?
@@ -48,14 +49,17 @@ final class MicState {
     private static let errorLifetime = Duration.seconds(8)
 
     /// `sleeper` is injected so the fade can be driven on a compressed clock in
-    /// tests, the way `ReceiverSession` takes its delays.
+    /// tests, the way `ReceiverSession` takes its delays; `reservation` so the
+    /// tests can stand a fake in for Core Audio.
     init(
         preferences: Preferences,
         notifications: any NotificationCentre = SystemNotificationCentre(),
+        reservation: InputReservation = InputReservation(),
         sleeper: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.preferences = preferences
         self.notifications = notifications
+        self.reservation = reservation
         self.sleeper = sleeper
     }
 
@@ -69,11 +73,14 @@ final class MicState {
         }
     }
 
+    /// Lets go of the input too. The HAL would release it when the process
+    /// exits anyway; doing it here puts the release in the log.
     func stop() {
         eventTask?.cancel()
         eventTask = nil
         pulseTask?.cancel()
         pulseTask = nil
+        reservation.update(wanted: false)
     }
 
     /// `MenuBarExtra` does not vend its `NSStatusItem`, so there is no layer to
@@ -134,6 +141,16 @@ final class MicState {
         Task { await session.setPopoverVisible(visible) }
     }
 
+    /// The Settings toggle binds here rather than to `Preferences`, so that
+    /// switching it acts at once instead of at the next poll.
+    var reservesInputWhileOffline: Bool {
+        get { preferences.reserveInputWhileOffline }
+        set {
+            preferences.reserveInputWhileOffline = newValue
+            reservation.update(wanted: wantsInputReserved)
+        }
+    }
+
     // MARK: - event handling
 
     /// The one place session events turn into UI state. Internal rather than
@@ -175,6 +192,7 @@ final class MicState {
                 logger.error("Write failed \(attr.name, privacy: .public): \(String(describing: error), privacy: .public)")
             }
         }
+        reservation.update(wanted: wantsInputReserved)
     }
 
     /// A write error outlives the next poll. Clearing it on any snapshot gave
@@ -217,6 +235,21 @@ final class MicState {
     var transmitters: [TransmitterState] { [snapshot.tx1, snapshot.tx2] }
 
     var receiver: ReceiverState { snapshot.receiver }
+
+    /// Whether other apps should be kept off the receiver's input: the setting
+    /// is on, the receiver is connected, and its latest report says neither
+    /// transmitter is on. Anything less certain — no report yet, a flag
+    /// missing from it, the link gone — leaves the input alone, because a
+    /// microphone wrongly taken away costs more than one wrongly left in place.
+    ///
+    /// While the display sleeps the poll loop pauses, so this rests on the
+    /// last report until the wake poll, which comes straight away.
+    var wantsInputReserved: Bool {
+        guard preferences.reserveInputWhileOffline, connection.isReady else { return false }
+        return snapshot.flag(.tx1Online) == false && snapshot.flag(.tx2Online) == false
+    }
+
+    var inputReservation: ReservationStatus { reservation.status }
 
     /// The transmitter the icon follows: whichever online one has least left.
     /// Nil when nothing is online.

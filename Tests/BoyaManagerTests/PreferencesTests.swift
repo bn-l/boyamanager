@@ -18,6 +18,7 @@ struct PreferencesTests {
         #expect(preferences.notifyLowBattery)
         #expect(preferences.notifyTransmitterPresence)
         #expect(preferences.notifyReceiverDisconnected)
+        #expect(!preferences.reserveInputWhileOffline, "taking a microphone away from every app must be asked for")
     }
 
     @Test("Every setting survives a restart")
@@ -29,12 +30,15 @@ struct PreferencesTests {
         first.notifyLowBattery = false
         first.notifyTransmitterPresence = false
         first.notifyReceiverDisconnected = false
+        // The one that ships off goes the other way, or this proves nothing.
+        first.reserveInputWhileOffline = true
 
         let second = Preferences(defaults: defaults)
         #expect(!second.notificationsEnabled)
         #expect(!second.notifyLowBattery)
         #expect(!second.notifyTransmitterPresence)
         #expect(!second.notifyReceiverDisconnected)
+        #expect(second.reserveInputWhileOffline)
     }
 
     @Test("`false` persists as itself rather than falling back to the default")

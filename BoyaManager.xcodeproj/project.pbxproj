@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02F96EF99155374B7859D3B4 /* SystemHogMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC637F8057CA4DDABA455F9 /* SystemHogMode.swift */; };
 		21A030F44053374EC5E37305 /* UIPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD34CAA54F17210CBF4D6A2 /* UIPreview.swift */; };
 		2A0FACE5E434B1046D00B23A /* Probe.swift in Sources */ = {isa = PBXBuildFile; fileRef = F627DE2B87E409C20B0C1EC7 /* Probe.swift */; };
 		39FDAEE1BE3554E0083E51A6 /* IAP2Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F573BF65D0DBE24BF88FB5F /* IAP2Link.swift */; };
@@ -15,6 +16,7 @@
 		86E69EE4F7116C7EA934F3FB /* USBTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2225921AACC4F0A02EA58CB2 /* USBTransport.swift */; };
 		8D4F03F7F0F51D51DA4D7138 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E945A82092D8BA0F799AC2D /* SettingsView.swift */; };
 		9F42A6D99793E9552DE303CF /* ReceiverSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A180DE705260C9218251EADF /* ReceiverSession.swift */; };
+		9FDD0593E3F628DA21444C2A /* InputReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D69CBFEED32E053DECFF1B /* InputReservation.swift */; };
 		A009AA4E043A25B9D6E7C644 /* MicState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AAF92E59D39B802BEC6DBB /* MicState.swift */; };
 		A4808E57190CBCE6D37D171B /* ReconnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCB1A38BC70B185F83A1C87 /* ReconnectPolicy.swift */; };
 		A7B4111A2AC729F57F219D21 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE582BEC3D74E2A8D90ABCFB /* Preferences.swift */; };
@@ -46,9 +48,11 @@
 		AE1BD83580A9A5DA2A5BA9BE /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		CE9A513D1B2C9D4F620D3FA4 /* CFDLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CFDLink.swift; sourceTree = "<group>"; };
 		DE582BEC3D74E2A8D90ABCFB /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		E2D69CBFEED32E053DECFF1B /* InputReservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputReservation.swift; sourceTree = "<group>"; };
 		E5279B4B356AE4F6971CDF54 /* MicBadgeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicBadgeIcon.swift; sourceTree = "<group>"; };
 		E83B30EBAAC9CF99419C0051 /* PopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverView.swift; sourceTree = "<group>"; };
 		F627DE2B87E409C20B0C1EC7 /* Probe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
+		FCC637F8057CA4DDABA455F9 /* SystemHogMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemHogMode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -70,6 +74,15 @@
 			path = USB;
 			sourceTree = "<group>";
 		};
+		1F67BD7990171720011A5E82 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				E2D69CBFEED32E053DECFF1B /* InputReservation.swift */,
+				FCC637F8057CA4DDABA455F9 /* SystemHogMode.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
 		5DA3B5E63CC03C63900C44A7 /* Session */ = {
 			isa = PBXGroup;
 			children = (
@@ -84,6 +97,7 @@
 			children = (
 				AE1BD83580A9A5DA2A5BA9BE /* App.swift */,
 				F627DE2B87E409C20B0C1EC7 /* Probe.swift */,
+				1F67BD7990171720011A5E82 /* Audio */,
 				8B3DE8FF7F8D3DB751494BC1 /* Model */,
 				90FF9699C82F7FBD003B787B /* Protocol */,
 				5DA3B5E63CC03C63900C44A7 /* Session */,
@@ -213,6 +227,7 @@
 				CA561BE6015A5C4B9DA4D98D /* Components.swift in Sources */,
 				B639D8EB8F21473344EC506F /* DeviceWatcher.swift in Sources */,
 				39FDAEE1BE3554E0083E51A6 /* IAP2Link.swift in Sources */,
+				9FDD0593E3F628DA21444C2A /* InputReservation.swift in Sources */,
 				D7F6E09BA16B3B379C9ED80F /* MicBadgeIcon.swift in Sources */,
 				A009AA4E043A25B9D6E7C644 /* MicState.swift in Sources */,
 				C55F0DD2E1F83DB7A61F2760 /* Notifications.swift in Sources */,
@@ -222,6 +237,7 @@
 				9F42A6D99793E9552DE303CF /* ReceiverSession.swift in Sources */,
 				A4808E57190CBCE6D37D171B /* ReconnectPolicy.swift in Sources */,
 				8D4F03F7F0F51D51DA4D7138 /* SettingsView.swift in Sources */,
+				02F96EF99155374B7859D3B4 /* SystemHogMode.swift in Sources */,
 				21A030F44053374EC5E37305 /* UIPreview.swift in Sources */,
 				86E69EE4F7116C7EA934F3FB /* USBTransport.swift in Sources */,
 			);

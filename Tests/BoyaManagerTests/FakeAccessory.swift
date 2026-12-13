@@ -98,6 +98,9 @@ actor FakeAccessory: ByteTransport {
         Attr.recordingMode.rawValue: 0,
         Attr.mute.rawValue: 0,
     ]
+    /// What `get_all` reports instead of the captured values. Empty, the reply
+    /// is the captured bytes.
+    private var getAllOverrides: [UInt8: UInt8] = [:]
 
     init(options: Options = Options()) {
         self.options = options
@@ -245,7 +248,7 @@ actor FakeAccessory: ByteTransport {
 
             switch frame.message {
             case CFDMessage.getMany.rawValue:
-                sendFrames([Fixtures.getAllReply])
+                sendFrames([getAllOverrides.isEmpty ? Fixtures.getAllReply : getAllReplyWithOverrides()])
             case CFDMessage.getAttribute.rawValue:
                 guard let id = frame.payload.first else { continue }
                 sendFrames([reply(message: .getAttribute, id: id)])
@@ -276,6 +279,33 @@ actor FakeAccessory: ByteTransport {
         let payload: [UInt8] = status == 0 ? (attributes[id].map { [0, id, 1, $0] } ?? [1, id]) : [status, id]
         return CFDLink.encode(
             message: message,
+            seq: 1,
+            payload: payload,
+            node: CFDNode(chid: 2, vid: 1, pid: 29),
+            src: CFDLink.deviceNode,
+            dst: CFDLink.hostNode
+        )
+    }
+
+    /// Makes every later `get_all` report `value` for `attr` — a transmitter
+    /// docking, dying or coming back, as the next poll sees it.
+    func report(_ attr: Attr, as value: UInt8) {
+        getAllOverrides[attr.rawValue] = value
+    }
+
+    /// The captured dump with the overrides applied, re-encoded. Only used once
+    /// a test has overridden something, so every other test still receives the
+    /// captured bytes verbatim.
+    private func getAllReplyWithOverrides() -> [UInt8] {
+        var values = Fixtures.getAllExpected
+        for (id, value) in getAllOverrides { values[id] = [value] }
+        var payload: [UInt8] = [0]
+        for id in values.keys.sorted() {
+            let value = values[id] ?? []
+            payload += [id, UInt8(value.count)] + value
+        }
+        return CFDLink.encode(
+            message: .getMany,
             seq: 1,
             payload: payload,
             node: CFDNode(chid: 2, vid: 1, pid: 29),

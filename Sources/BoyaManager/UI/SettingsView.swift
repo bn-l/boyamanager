@@ -90,6 +90,27 @@ struct GeneralSettings: View {
             }
 
             Section {
+                Toggle("Hold reservation when mic is unreachable", isOn: $state.reservesInputWhileOffline)
+                LabeledContent("Status") {
+                    Text(reservationStatus).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Microphone")
+            } footer: {
+                // BoyaManager reserves; it does not switch anything. The
+                // switching is done by macOS and by whichever apps honour the
+                // reservation, and the blurb says so rather than taking credit.
+                Text("""
+                    A workaround: macOS cannot tell when no transmitter is on, so the mic still looks available. \
+                    While it is unreachable, BoyaManager holds a reservation on it. \
+                    The system then switches to the next input device, and any other software that checks \
+                    the reservation status can switch automatically too.
+                    """)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 LabeledContent("Version", value: Bundle.main.shortVersion)
                 HStack {
                     Spacer()
@@ -109,6 +130,23 @@ struct GeneralSettings: View {
         case .on: "Registered."
         case .off: "Not registered."
         case .needsApproval: "Waiting for your approval in System Settings."
+        }
+    }
+
+    private var reservationStatus: String {
+        switch state.inputReservation {
+        case .holding: "Reserved — no transmitter is on."
+        case .heldElsewhere(let pid): "\(InputReservation.name(of: pid)) has the BOYA input to itself."
+        case .noInputDevice: "macOS shows no BOYA input to reserve."
+        case .failed(let error): "Core Audio refused: \(error.description)."
+        case .released:
+            if !preferences.reserveInputWhileOffline {
+                "Off."
+            } else if state.connection.isReady {
+                "Free — a transmitter is on."
+            } else {
+                "Free — the receiver is not connected."
+            }
         }
     }
 

@@ -129,6 +129,14 @@ struct PopoverView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // Explains a microphone that has vanished from every other app,
+            // which is otherwise a mystery to anyone who forgot the setting.
+            if state.inputReservation == .holding {
+                Text("No transmitter is on, so other apps are kept off the BOYA input.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button(action: openSettings) {
                     Label("Settings…", systemImage: "gearshape")
