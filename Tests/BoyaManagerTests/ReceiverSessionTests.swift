@@ -518,9 +518,14 @@ struct SessionPollingTests {
     /// Counted rather than read off the clock: the loop waits in slices, so
     /// which durations it asks its sleeper for says nothing about the cadence
     /// it is keeping. How many polls land in a fixed window does.
+    ///
+    /// The window is five seconds of session time, so the slow interval is
+    /// pinned well clear of it rather than taken from the production default —
+    /// at an equal length the window can straddle two slow polls.
     @Test("Polling is quick while the popover is open and slow when it is not")
     func pollIntervalFollowsAttention() async throws {
-        try await withHarness(timings: ReceiverSession.Timings(deviceDebounce: .milliseconds(50))) { harness, _ in
+        let timings = ReceiverSession.Timings(deviceDebounce: .milliseconds(50), idlePoll: .seconds(10))
+        try await withHarness(timings: timings) { harness, _ in
             harness.send(.arrived)
             #expect(await harness.recorder.wait(until: sawSnapshot))
 
@@ -541,10 +546,15 @@ struct SessionPollingTests {
     /// The attention span used to be the one delay in the session measured on
     /// `ContinuousClock` while every other went through the injected sleeper —
     /// so on a compressed clock it was five real seconds long, and a test could
-    /// never see it end.
+    /// never see it end. The slow interval is pinned well clear of the
+    /// five-second counting window for the same reason as above.
     @Test("The attention a write buys runs out on the session's own clock")
     func attentionSpanRunsOut() async throws {
-        let timings = ReceiverSession.Timings(deviceDebounce: .milliseconds(50), attentionSpan: .seconds(2))
+        let timings = ReceiverSession.Timings(
+            deviceDebounce: .milliseconds(50),
+            idlePoll: .seconds(10),
+            attentionSpan: .seconds(2)
+        )
         try await withHarness(timings: timings) { harness, _ in
             harness.send(.arrived)
             #expect(await harness.recorder.wait(until: sawSnapshot))

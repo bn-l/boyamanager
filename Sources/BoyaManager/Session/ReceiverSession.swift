@@ -76,8 +76,11 @@ struct SessionTimings: Sendable {
     /// just changed something, slow the rest of the time. The data is 0…4
     /// bar levels and `tx*_online` takes the device three seconds to update
     /// anyway, so a second is as fine-grained as it is ever worth being.
+    /// The slow cadence bounds how late a transmitter that dies or goes out of
+    /// range is noticed with the popover closed: about three seconds for the
+    /// device to clear `tx*_online`, plus up to one interval.
     var fastPoll: Duration = .seconds(1)
-    var idlePoll: Duration = .seconds(10)
+    var idlePoll: Duration = .seconds(5)
     /// How long a write keeps the fast cadence.
     var attentionSpan: Duration = .seconds(5)
     /// The device beats about every 500 ms. Silence for this long is a dead
@@ -173,9 +176,10 @@ actor ReceiverSession {
         (eventStream, eventContinuation) = AsyncStream.makeStream(of: SessionEvent.self)
     }
 
-    /// How long to wait before the next poll. Nobody is reading a menu bar icon
-    /// ten times a minute unless they have opened the popover or just changed
-    /// something, and nobody at all is reading it while the display is off.
+    /// How long to wait before the next poll. Every second only while someone
+    /// has the popover open or has just changed something; otherwise often
+    /// enough to notice a transmitter dropping out, and not at all while the
+    /// display is off, when nobody is reading the icon.
     private var pollInterval: Duration {
         guard !isDisplayAsleep else { return timings.idlePoll }
         guard !isPopoverVisible else { return timings.fastPoll }
@@ -537,9 +541,9 @@ actor ReceiverSession {
     ///
     /// A single sleep of the whole interval would be cheaper, but an interval
     /// that has already started does not care that the cadence has changed
-    /// underneath it: opening the popover six seconds into a ten-second wait
-    /// left the popover stale for the remaining four, immediate out-of-band
-    /// poll or not. Slicing costs one timer a second and makes a change of
+    /// underneath it: opening the popover six seconds into what was then a
+    /// ten-second wait left the popover stale for the remaining four,
+    /// immediate out-of-band poll or not. Slicing costs one timer a second and makes a change of
     /// cadence take effect within one fast interval.
     private func waitForNextPoll() async -> Bool {
         var waited = Duration.zero
