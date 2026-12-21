@@ -37,11 +37,14 @@ struct SystemHogMode: HogModeControl {
 
     func toggle(_ device: AudioObjectID) throws(HALError) -> pid_t {
         var address = Self.address(kAudioDevicePropertyHogMode)
-        // Ignored by the HAL, which overwrites it with the owner afterwards.
-        var owner = getpid()
-        let status = AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<pid_t>.size), &owner)
+        // Ignored by the HAL. Nor does it write the new owner back into this
+        // buffer: after a release it still holds our pid, which read as "the
+        // toggle had no effect" on every release (21 Dec 2026). The owner has to
+        // be read again — the write is synchronous, so the read sees it.
+        var ignored = getpid()
+        let status = AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<pid_t>.size), &ignored)
         guard status == noErr else { throw HALError(operation: .toggle, status: status) }
-        return owner
+        return try owner(of: device)
     }
 
     func isInUse(_ device: AudioObjectID) -> Bool {

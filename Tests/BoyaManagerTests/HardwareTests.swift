@@ -212,4 +212,33 @@ struct HardwareTests {
         #expect(reservation.status == .released)
         #expect(try hal.owner(of: device) == HogMode.nobody, "the input was left held")
     }
+
+    /// `HogModeControl.toggle` promises the owner *afterwards*, and both
+    /// `InputReservation.hold()`'s race check and `release()`'s success check
+    /// rest on it. `FakeHogMode` keeps that promise by construction, so only
+    /// the real HAL can show whether `SystemHogMode` does.
+    @Test("Toggling the real input reports who owns it afterwards, both ways")
+    @MainActor
+    func toggleReportsTheOwnerAfterwards() throws {
+        let hal = SystemHogMode()
+        let device = try #require(hal.receiverInput(), "Core Audio has no USB input with a model UID ending :2F05:003B — plug the receiver in")
+        try #require(!hal.isInUse(device), "an app is capturing from the BOYA input and this would cut it off — stop it and rerun")
+        try #require(
+            try hal.owner(of: device) == HogMode.nobody,
+            "another process already holds the BOYA input — a BoyaManager with the reservation on, perhaps"
+        )
+
+        let reportedAfterTaking = try hal.toggle(device)
+        let ownerAfterTaking = try hal.owner(of: device)
+        let reportedAfterReleasing = try hal.toggle(device)
+        let ownerAfterReleasing = try hal.owner(of: device)
+
+        #expect(ownerAfterTaking == getpid(), "the first toggle did not take the free input")
+        #expect(reportedAfterTaking == ownerAfterTaking, "toggle reported \(reportedAfterTaking) after taking; the HAL says \(ownerAfterTaking)")
+        #expect(ownerAfterReleasing == HogMode.nobody, "the second toggle did not hand the input back")
+        #expect(
+            reportedAfterReleasing == ownerAfterReleasing,
+            "toggle reported \(reportedAfterReleasing) after releasing; HAL says \(ownerAfterReleasing)"
+        )
+    }
 }
