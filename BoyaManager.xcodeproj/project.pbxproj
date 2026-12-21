@@ -21,6 +21,7 @@
 		A4808E57190CBCE6D37D171B /* ReconnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCB1A38BC70B185F83A1C87 /* ReconnectPolicy.swift */; };
 		A7B4111A2AC729F57F219D21 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE582BEC3D74E2A8D90ABCFB /* Preferences.swift */; };
 		B639D8EB8F21473344EC506F /* DeviceWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BED09E0636ED29D9B9E6FD4 /* DeviceWatcher.swift */; };
+		BD28F5453B7EE11EB9DE98C1 /* StatusItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574074CD1981A08BBD351942 /* StatusItem.swift */; };
 		BECF3D8EB88900FDEE3F8F11 /* CFDLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9A513D1B2C9D4F620D3FA4 /* CFDLink.swift */; };
 		C55F0DD2E1F83DB7A61F2760 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA419E7B413E9BAD556FE484 /* Notifications.swift */; };
 		C80F56D5FCE069C429A197F4 /* Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A54BBB807FC5EE33DC1B9B /* Attributes.swift */; };
@@ -38,6 +39,7 @@
 		2F573BF65D0DBE24BF88FB5F /* IAP2Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAP2Link.swift; sourceTree = "<group>"; };
 		3BED09E0636ED29D9B9E6FD4 /* DeviceWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceWatcher.swift; sourceTree = "<group>"; };
 		470B41722C2BDA8F90E5F5B0 /* BoyaLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoyaLog.swift; sourceTree = "<group>"; };
+		574074CD1981A08BBD351942 /* StatusItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItem.swift; sourceTree = "<group>"; };
 		60AAF92E59D39B802BEC6DBB /* MicState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicState.swift; sourceTree = "<group>"; };
 		6DCB1A38BC70B185F83A1C87 /* ReconnectPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectPolicy.swift; sourceTree = "<group>"; };
 		77F04EEEDE47A21AA74B6F0D /* BoyaManager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BoyaManager.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -115,6 +117,7 @@
 				E5279B4B356AE4F6971CDF54 /* MicBadgeIcon.swift */,
 				E83B30EBAAC9CF99419C0051 /* PopoverView.swift */,
 				9E945A82092D8BA0F799AC2D /* SettingsView.swift */,
+				574074CD1981A08BBD351942 /* StatusItem.swift */,
 				9AD34CAA54F17210CBF4D6A2 /* UIPreview.swift */,
 			);
 			path = UI;
@@ -237,6 +240,7 @@
 				9F42A6D99793E9552DE303CF /* ReceiverSession.swift in Sources */,
 				A4808E57190CBCE6D37D171B /* ReconnectPolicy.swift in Sources */,
 				8D4F03F7F0F51D51DA4D7138 /* SettingsView.swift in Sources */,
+				BD28F5453B7EE11EB9DE98C1 /* StatusItem.swift in Sources */,
 				02F96EF99155374B7859D3B4 /* SystemHogMode.swift in Sources */,
 				21A030F44053374EC5E37305 /* UIPreview.swift in Sources */,
 				86E69EE4F7116C7EA934F3FB /* USBTransport.swift in Sources */,

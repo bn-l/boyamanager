@@ -10,6 +10,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
+            lowBattery
             transmitters
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Audio")
@@ -19,11 +20,20 @@ struct PopoverView: View {
         }
         .padding(14)
         .frame(width: popoverWidth)
-        // `MenuBarExtra` has no open/close callback, so the window's own
-        // lifetime is the signal. Someone looking at it is the only reason to
-        // poll every second.
-        .onAppear { state.setPopoverVisible(true) }
-        .onDisappear { state.setPopoverVisible(false) }
+    }
+
+    /// What the popover opens by itself for. Nothing more than that: the bars
+    /// below say how low.
+    private var lowBattery: some View {
+        ForEach(state.lowBatteryTransmitters, id: \.index) { transmitter in
+            Label("Transmitter \(transmitter.index) battery is low", systemImage: "battery.25percent")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(LevelBars.low)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(LevelBars.low.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        }
     }
 
     private var header: some View {

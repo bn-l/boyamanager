@@ -18,6 +18,7 @@ struct PreferencesTests {
         #expect(preferences.notifyLowBattery)
         #expect(preferences.notifyTransmitterPresence)
         #expect(preferences.notifyReceiverDisconnected)
+        #expect(preferences.openPopoverOnLowBattery)
         #expect(!preferences.reserveInputWhileOffline, "taking a microphone away from every app must be asked for")
     }
 
@@ -30,6 +31,7 @@ struct PreferencesTests {
         first.notifyLowBattery = false
         first.notifyTransmitterPresence = false
         first.notifyReceiverDisconnected = false
+        first.openPopoverOnLowBattery = false
         // The one that ships off goes the other way, or this proves nothing.
         first.reserveInputWhileOffline = true
 
@@ -38,6 +40,7 @@ struct PreferencesTests {
         #expect(!second.notifyLowBattery)
         #expect(!second.notifyTransmitterPresence)
         #expect(!second.notifyReceiverDisconnected)
+        #expect(!second.openPopoverOnLowBattery)
         #expect(second.reserveInputWhileOffline)
     }
 

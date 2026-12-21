@@ -42,22 +42,10 @@ enum BoyaManagerMain {
 struct BoyaManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self)
     private var delegate
-    @Environment(\.openSettings)
-    private var openSettings
 
     var body: some Scene {
-        MenuBarExtra {
-            PopoverView(state: Shared.controller.state) {
-                NSApp.activate(ignoringOtherApps: true)
-                openSettings()
-            }
-        } label: {
-            Image(nsImage: Shared.controller.menuBarImage)
-                .accessibilityLabel(Shared.controller.state.tooltip)
-                .help(Shared.controller.state.tooltip)
-        }
-        .menuBarExtraStyle(.window)
-
+        // The menu bar item and its popover are AppKit's (`StatusItem`): a
+        // `MenuBarExtra` cannot open itself, and a low battery has to.
         Settings {
             SettingsView(preferences: Shared.controller.preferences, state: Shared.controller.state)
         }
@@ -104,8 +92,8 @@ final class AppController {
         state = MicState(preferences: preferences)
     }
 
-    /// The menu bar label. Reading `state` and `preferences` here is what makes
-    /// Observation re-render the label when the device reports something new.
+    /// The menu bar image. `StatusItem` reads it under observation tracking,
+    /// which is what redraws it when the device reports something new.
     var menuBarImage: NSImage {
         MicBadgeIcon.image(kind: state.iconKind, pulse: state.iconPulse)
     }
@@ -170,6 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// user wait while it finds that out.
     var isDuplicateInstance = false
 
+    private var statusItem: StatusItem?
+
     func applicationWillFinishLaunching(_: Notification) {
         guard let bundleID = Bundle.main.bundleIdentifier else { return }
         let alreadyRunning = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
@@ -185,6 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // LSUIElement covers the bundled app; this covers `swift run`.
         NSApp.setActivationPolicy(.accessory)
         Shared.controller.start()
+        statusItem = StatusItem(controller: Shared.controller)
     }
 
     /// The receiver has to be told the session is over or it re-enumerates

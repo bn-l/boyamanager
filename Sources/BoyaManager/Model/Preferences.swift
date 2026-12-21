@@ -17,6 +17,9 @@ final class Preferences {
     var notifyLowBattery: Bool { didSet { store(notifyLowBattery, .notifyLowBattery) } }
     var notifyTransmitterPresence: Bool { didSet { store(notifyTransmitterPresence, .notifyTransmitterPresence) } }
     var notifyReceiverDisconnected: Bool { didSet { store(notifyReceiverDisconnected, .notifyReceiverDisconnected) } }
+    /// Open the popover by itself when a transmitter's battery is low. Harder
+    /// to miss than a notification, and needs no notification permission.
+    var openPopoverOnLowBattery: Bool { didSet { store(openPopoverOnLowBattery, .openPopoverOnLowBattery) } }
     /// Hold the receiver's input away from other apps while no transmitter is
     /// on. Off by default: it takes a microphone away from every other app on
     /// the Mac, which nobody should get without asking for it.
@@ -43,6 +46,7 @@ final class Preferences {
         notifyLowBattery = defaults.object(forKey: Key.notifyLowBattery.rawValue) as? Bool ?? true
         notifyTransmitterPresence = defaults.object(forKey: Key.notifyTransmitterPresence.rawValue) as? Bool ?? true
         notifyReceiverDisconnected = defaults.object(forKey: Key.notifyReceiverDisconnected.rawValue) as? Bool ?? true
+        openPopoverOnLowBattery = defaults.object(forKey: Key.openPopoverOnLowBattery.rawValue) as? Bool ?? true
         reserveInputWhileOffline = defaults.object(forKey: Key.reserveInputWhileOffline.rawValue) as? Bool ?? false
         loginItem = loginItems.state
     }
@@ -52,6 +56,7 @@ final class Preferences {
         case notifyLowBattery
         case notifyTransmitterPresence
         case notifyReceiverDisconnected
+        case openPopoverOnLowBattery
         case reserveInputWhileOffline
     }
 

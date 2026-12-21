@@ -89,6 +89,12 @@ struct GeneralSettings: View {
                     .disabled(!preferences.notificationsEnabled)
             }
 
+            // Not a notification, so not under that switch: it needs no
+            // permission and works with notifications off.
+            Section("Popover") {
+                Toggle("Open when a transmitter's battery is low", isOn: $preferences.openPopoverOnLowBattery)
+            }
+
             Section {
                 Toggle("Hold reservation when mic is unreachable", isOn: $state.reservesInputWhileOffline)
                 LabeledContent("Status") {

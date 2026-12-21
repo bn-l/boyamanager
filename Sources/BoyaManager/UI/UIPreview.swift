@@ -21,7 +21,7 @@ enum UIPreview {
     }
 
     /// Both transmitters online, one of them down to its last bar — the state
-    /// the popover has the most to draw for.
+    /// the popover has the most to draw for, its low-battery warning included.
     private static var bothOnlineSnapshot: AttributeSnapshot {
         var values = sampleSnapshot.values
         values[Attr.tx1Online.rawValue] = [1]
@@ -35,12 +35,13 @@ enum UIPreview {
         _ = NSApplication.shared
         let defaults = UserDefaults(suiteName: "boya-manager-preview") ?? .standard
         let preferences = Preferences(defaults: defaults)
-        let size = NSSize(width: popoverWidth, height: 330)
 
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try render(popover(preferences, sampleSnapshot), size: size, to: directory.appending(path: "popover.png"))
-            try render(popover(preferences, bothOnlineSnapshot), size: size, to: directory.appending(path: "popover-two-transmitters.png"))
+            // Measured like the panes: the low-battery warning makes the
+            // popover taller, and a fixed height would cut its footer off.
+            try renderPane(popover(preferences, sampleSnapshot), "popover.png", to: directory)
+            try renderPane(popover(preferences, bothOnlineSnapshot), "popover-two-transmitters.png", to: directory)
 
             let state = MicState(preferences: preferences)
             state.apply(.state(.ready))
@@ -56,7 +57,7 @@ enum UIPreview {
 
             let disconnected = MicState(preferences: preferences)
             disconnected.apply(.state(.failed(.claimFailed)))
-            try render(PopoverView(state: disconnected) {}, size: size, to: directory.appending(path: "popover-disconnected.png"))
+            try renderPane(PopoverView(state: disconnected) {}, "popover-disconnected.png", to: directory)
             logger.notice("Wrote UI previews to \(directory.path, privacy: .public)")
         } catch {
             logger.error("UI preview failed: \(error.localizedDescription, privacy: .public)")

@@ -74,12 +74,17 @@ struct SessionTimings: Sendable {
     var warmUpTick: Duration = .milliseconds(100)
     /// Polling cadence. Fast while someone is looking at the popover or has
     /// just changed something, slow the rest of the time. The data is 0…4
-    /// bar levels and `tx*_online` takes the device three seconds to update
-    /// anyway, so a second is as fine-grained as it is ever worth being.
+    /// bar levels, so a second is plenty for someone reading them.
     /// The slow cadence bounds how late a transmitter that dies or goes out of
-    /// range is noticed with the popover closed: about three seconds for the
-    /// device to clear `tx*_online`, plus up to one interval.
+    /// range is noticed with the popover closed: the device clearing
+    /// `tx*_online`, plus up to one interval.
     var fastPoll: Duration = .seconds(1)
+    /// While a transmitter is on its last bar. It is about to be swapped or
+    /// to die, and either change matters at once — the receiver's audio goes
+    /// to digital zeros within half a second, and when TX2 died on 21 Dec 2026
+    /// `tx2_online` already read 0 1.4 s later. Faster than `fastPoll`
+    /// because this is about the transition, not the reading.
+    var swapPoll: Duration = .milliseconds(500)
     var idlePoll: Duration = .seconds(5)
     /// How long a write keeps the fast cadence.
     var attentionSpan: Duration = .seconds(5)
@@ -145,6 +150,8 @@ actor ReceiverSession {
     private var nextRequestID: UInt64 = 0
     private var isPopoverVisible = false
     private var isDisplayAsleep = false
+    /// Set by `MicState` while a transmitter is on its last bar.
+    private var isSwapLikely = false
     /// Time as the poll loop has counted it. The attention span after a write
     /// is measured against this rather than a wall clock: every other delay in
     /// the session goes through the injected sleeper, and one span left on
@@ -176,12 +183,14 @@ actor ReceiverSession {
         (eventStream, eventContinuation) = AsyncStream.makeStream(of: SessionEvent.self)
     }
 
-    /// How long to wait before the next poll. Every second only while someone
-    /// has the popover open or has just changed something; otherwise often
-    /// enough to notice a transmitter dropping out, and not at all while the
-    /// display is off, when nobody is reading the icon.
+    /// How long to wait before the next poll. Every half second while a
+    /// transmitter is on its last bar; every second while someone has the
+    /// popover open or has just changed something; otherwise often enough to
+    /// notice a transmitter dropping out, and not at all while the display is
+    /// off, when nobody is reading the icon.
     private var pollInterval: Duration {
         guard !isDisplayAsleep else { return timings.idlePoll }
+        guard !isSwapLikely else { return timings.swapPoll }
         guard !isPopoverVisible else { return timings.fastPoll }
         guard let lastWrite, pollClock - lastWrite < timings.attentionSpan else { return timings.idlePoll }
         return timings.fastPoll
@@ -866,6 +875,16 @@ extension ReceiverSession {
         logger.info("Popover \(visible ? "open" : "closed", privacy: .public) — polling every \(self.pollInterval.milliseconds, privacy: .public)ms")
         guard visible else { return }
         await pollNow()
+    }
+
+    /// A transmitter on its last bar is about to be swapped or to give out,
+    /// and the next change is worth seeing within half a second. `MicState`
+    /// decides when that is; the session only keeps the cadence.
+    func setSwapLikely(_ likely: Bool) {
+        guard likely != isSwapLikely else { return }
+        isSwapLikely = likely
+        let reason = likely ? "A transmitter is on its last bar" : "No transmitter is on its last bar"
+        logger.info("\(reason, privacy: .public) — polling every \(self.pollInterval.milliseconds, privacy: .public)ms")
     }
 
     func setDisplayAsleep(_ asleep: Bool) async {

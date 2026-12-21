@@ -39,8 +39,18 @@ final class MicState {
     private static let pulsePeriod = Duration.milliseconds(1_600)
     private static let pulseTick = Duration.milliseconds(80)
 
+    /// Called the first time in an online period that a transmitter's battery
+    /// reads low; the menu bar item opens its popover. Nothing draws it, so it
+    /// is not observed.
+    @ObservationIgnored var onLowBattery: (() -> Void)?
+
     /// One low-battery notification per transmitter per online period.
     private var lowBatteryNotified: Set<Int> = []
+    /// And one popover, kept apart because it answers to its own setting and
+    /// needs no notification permission.
+    private var lowBatteryAlerted: Set<Int> = []
+    /// What the session was last told, so it only hears about changes.
+    private var toldSwapLikely = false
     private var lastKnownOnline: [Int: Bool] = [:]
     private var lastPresenceNotice: [Int: Date] = [:]
     private var wasEverReady = false
@@ -65,6 +75,7 @@ final class MicState {
 
     func attach(to session: ReceiverSession) {
         self.session = session
+        toldSwapLikely = false
         eventTask?.cancel()
         eventTask = Task { [weak self] in
             for await event in session.events {
@@ -193,6 +204,16 @@ final class MicState {
             }
         }
         reservation.update(wanted: wantsInputReserved)
+        tellSessionWhetherSwapIsLikely()
+    }
+
+    /// Reconciled after every event, like the reservation, so a receiver that
+    /// goes away while a transmitter is low also ends the fast cadence.
+    private func tellSessionWhetherSwapIsLikely() {
+        let likely = isSwapLikely
+        guard likely != toldSwapLikely, let session else { return }
+        toldSwapLikely = likely
+        Task { await session.setSwapLikely(likely) }
     }
 
     /// A write error outlives the next poll. Clearing it on any snapshot gave
@@ -215,6 +236,7 @@ final class MicState {
         lastUpdate = nil
         lastKnownOnline = [:]
         lowBatteryNotified = []
+        lowBatteryAlerted = []
         pendingWrites = []
     }
 
@@ -276,6 +298,21 @@ final class MicState {
         guard let level = iconKind.level else { return false }
         return level <= MicBadgeIcon.lowBatteryLevel
     }
+
+    /// The transmitters the popover warns about: on, and down to the level
+    /// the icon draws red. A docked one keeps its last reading, so only a
+    /// live battery counts.
+    var lowBatteryTransmitters: [TransmitterState] {
+        guard connection.isReady else { return [] }
+        return transmitters.filter { transmitter in
+            guard let battery = transmitter.liveBattery else { return false }
+            return battery <= MicBadgeIcon.lowBatteryLevel
+        }
+    }
+
+    /// A transmitter on its last bar is about to be swapped or to give out,
+    /// so the session polls every half second until it is not.
+    var isSwapLikely: Bool { !lowBatteryTransmitters.isEmpty }
 
     /// Deliberately without the "updated Ns ago" part: a string formatted once
     /// sat at "0s ago" until the next poll redrew it. The popover renders that
@@ -342,7 +379,10 @@ final class MicState {
             lastKnownOnline[index] = transmitter.isOnline
 
             if let wasOnline, wasOnline != transmitter.isOnline {
-                if !transmitter.isOnline { lowBatteryNotified.remove(index) }
+                if !transmitter.isOnline {
+                    lowBatteryNotified.remove(index)
+                    lowBatteryAlerted.remove(index)
+                }
                 let now = Date()
                 let recent = lastPresenceNotice[index].map { now.timeIntervalSince($0) < 5 } ?? false
                 if preferences.notifyTransmitterPresence, !recent {
@@ -352,6 +392,13 @@ final class MicState {
                         body: transmitter.isOnline ? "BOYA mini 2" : "It is no longer reaching the receiver."
                     )
                 }
+            }
+
+            if let battery = transmitter.liveBattery, battery <= MicBadgeIcon.lowBatteryLevel,
+               preferences.openPopoverOnLowBattery, !lowBatteryAlerted.contains(index) {
+                lowBatteryAlerted.insert(index)
+                logger.notice("Transmitter \(index, privacy: .public) battery low (\(battery, privacy: .public) of 4) — opening the popover")
+                onLowBattery?()
             }
 
             guard transmitter.isOnline, preferences.notifyLowBattery,
